@@ -42,3 +42,15 @@ A sample dataset containing 15 English sentences and their corresponding Hindi t
 The notebook demonstrates English-to-Hindi translation using the sample dataset.
 
 **Note:** This is a beginner-level demonstration using a small dataset. The current translation function returns exact translations for the 15 sample sentences; it does not provide general-purpose translation for unseen sentences.
+
+## Run Project in Google Colab
+
+Click the link below to open and run this project in Google Colab.
+
+[Open in Google Colab](https://colab.research.google.com/github/shafeekabanu9889-rgb/English-Hindi-Translation/blob/main/Untitled14.ipynb)
+
+### How to Run
+1. Open the Google Colab link.
+2. Select Runtime → Run all.
+3. Wait for the program to execute.
+4. View the translation output.
