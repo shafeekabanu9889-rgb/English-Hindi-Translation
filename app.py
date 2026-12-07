@@ -26,6 +26,11 @@ translations = {
     "See you tomorrow": "कल मिलते हैं"
 }
 
+# Case-insensitive lookup
+normalized_translations = {
+    key.casefold(): value
+    for key, value in translations.items()
+}
 # Custom CSS
 st.markdown("""
 <style>
@@ -60,10 +65,6 @@ st.markdown("""
     padding: 22px;
     margin-top: 15px;
 }
-.result h2 {
-    color: #142b59;
-    font-size: 27px;
-}
 .footer {
     text-align: center;
     color: #64748b;
@@ -81,7 +82,6 @@ st.markdown("""
     <p>Deep Learning Encoder–Decoder Project</p>
 </div>
 """, unsafe_allow_html=True)
-
 # Sample Sentences
 st.subheader("✨ Try Sample Sentences")
 
@@ -89,7 +89,8 @@ samples = list(translations.keys())
 
 selected = st.selectbox(
     "Choose an example",
-    ["Select a sample"] + samples
+    ["Select a sample"] + samples,
+    key="sample_choice"
 )
 
 # Input
@@ -99,10 +100,11 @@ sentence = st.text_area(
     "English Text",
     value="" if selected == "Select a sample" else selected,
     placeholder="Type an English sentence here...",
-    height=110
+    height=110,
+    key="sentence_input"
 )
 
-# Translation
+# Buttons
 col1, col2 = st.columns(2)
 
 with col1:
@@ -117,12 +119,17 @@ with col2:
         use_container_width=True
     )
 
+# Clear Button
 if clear_button:
     st.rerun()
 
+# Translation
 if translate_button:
     if sentence.strip():
-        result = translations.get(sentence.strip().casefold())
+
+        result = normalized_translations.get(
+            sentence.strip().casefold()
+        )
 
         if result:
             st.markdown("""
@@ -144,6 +151,10 @@ if translate_button:
                 "Sorry! This sentence is not available "
                 "in our current sample dataset."
             )
+            st.info(
+                "Please select one of the available sample sentences."
+            )
+
     else:
         st.info("Please enter an English sentence.")
 
@@ -161,7 +172,7 @@ with c2:
     st.metric("Target Language", "Hindi")
 
 st.info(
-    "This demonstration currently supports the "
+    "This demonstration currently supports "
     "15 English-Hindi sentence pairs in the sample dataset."
 )
 
