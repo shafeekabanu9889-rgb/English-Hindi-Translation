@@ -1,144 +1,185 @@
 import streamlit as st
+import requests
 
 # Page Configuration
 st.set_page_config(
     page_title="English to Hindi Translator",
     page_icon="🌐",
-    layout="centered"
+    layout="centered",
+    initial_sidebar_state="collapsed"
 )
 
-# Translation Dataset
-translations = {
-    "Hello": "नमस्ते",
-    "How are you?": "आप कैसे हैं?",
-    "Good morning": "सुप्रभात",
-    "Thank you": "धन्यवाद",
-    "What is your name?": "आपका नाम क्या है?",
-    "My name is Ravi": "मेरा नाम रवि है",
-    "I am fine": "मैं ठीक हूँ",
-    "Good night": "शुभ रात्रि",
-    "I love India": "मुझे भारत से प्यार है",
-    "Please help me": "कृपया मेरी मदद करें",
-    "Where are you going?": "आप कहाँ जा रहे हैं?",
-    "I am a student": "मैं एक विद्यार्थी हूँ",
-    "How much is this?": "यह कितने का है?",
-    "I am happy": "मैं खुश हूँ",
-    "See you tomorrow": "कल मिलते हैं"
-}
+# Translation Function
+def translate_text(text):
+    try:
+        url = "https://api.mymemory.translated.net/get"
 
-# Case-insensitive lookup
-normalized_translations = {
-    key.casefold(): value
-    for key, value in translations.items()
-}
-# Custom CSS
+        params = {
+            "q": text,
+            "langpair": "en|hi"
+        }
+
+        response = requests.get(
+            url,
+            params=params,
+            timeout=20
+        )
+
+        response.raise_for_status()
+        data = response.json()
+
+        translated_text = data["responseData"]["translatedText"]
+
+        if data["responseStatus"] == 200 and translated_text:
+            return translated_text
+
+        return None
+
+    except requests.RequestException:
+        return None
+    except (KeyError, TypeError, ValueError):
+        return None
+        # Custom CSS
 st.markdown("""
 <style>
+
 .stApp {
-    background-color: #f4f7fc;
+    background: #f4f7fc;
 }
+
 .main .block-container {
-    max-width: 850px;
+    max-width: 900px;
     padding-top: 2rem;
+    padding-bottom: 2rem;
 }
+
 .hero {
     background: linear-gradient(135deg, #142b59, #2563eb);
-    padding: 35px 25px;
-    border-radius: 18px;
+    padding: 40px 25px;
+    border-radius: 20px;
     text-align: center;
     color: white;
-    margin-bottom: 25px;
+    margin-bottom: 30px;
 }
+
 .hero h1 {
     color: white;
     font-size: 34px;
+    font-weight: 700;
 }
+
 .hero p {
     color: #dbeafe;
     font-size: 16px;
 }
+
 .result {
     background: white;
     border: 1px solid #dbeafe;
     border-left: 5px solid #2563eb;
-    border-radius: 12px;
-    padding: 22px;
-    margin-top: 15px;
+    border-radius: 14px;
+    padding: 25px;
+    margin-top: 20px;
 }
+
+.result-label {
+    color: #64748b;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.hindi-text {
+    color: #142b59;
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1.8;
+    font-family: "Noto Sans Devanagari", sans-serif;
+    word-break: break-word;
+}
+
 .footer {
     text-align: center;
     color: #64748b;
     font-size: 13px;
     margin-top: 35px;
 }
+
 </style>
 """, unsafe_allow_html=True)
 
-# Header
+
+# Website Header
 st.markdown("""
 <div class="hero">
     <h1>🌐 English to Hindi Translator</h1>
-    <p>Translate English sentences into Hindi</p>
-    <p>Deep Learning Encoder–Decoder Project</p>
+    <p>Translate English Words and Sentences into Hindi</p>
+    <p>Intelligent Language Translation System</p>
 </div>
 """, unsafe_allow_html=True)
 # Sample Sentences
-st.subheader("✨ Try Sample Sentences")
+samples = {
+    "Hello": "Hello",
+    "How are you?": "How are you?",
+    "Good morning": "Good morning",
+    "Thank you": "Thank you",
+    "What is your name?": "What is your name?",
+    "I am fine": "I am fine",
+    "Good night": "Good night",
+    "I love India": "I love India",
+    "Please help me": "Please help me",
+    "I am a student": "I am a student"
+}
 
-samples = list(translations.keys())
+# Sample Selection
+st.subheader("✨ Try Sample Sentences")
 
 selected = st.selectbox(
     "Choose an example",
-    ["Select a sample"] + samples,
-    key="sample_choice"
+    ["Select a sample"] + list(samples.keys()),
+    key="sample_choice",
+    on_change=lambda: st.session_state.update(
+        sentence_input=st.session_state.sample_choice
+        if st.session_state.sample_choice != "Select a sample"
+        else ""
+    )
 )
 
-# Input
-st.subheader("📝 Enter Your Sentence")
+# English Input
+st.subheader("📝 English Text")
+
+if "sentence_input" not in st.session_state:
+    st.session_state.sentence_input = ""
 
 sentence = st.text_area(
-    "English Text",
-    value="" if selected == "Select a sample" else selected,
-    placeholder="Type an English sentence here...",
-    height=110,
-    key="sentence_input"
+    "Enter your English word or sentence",
+    key="sentence_input",
+    placeholder="Type your English text here...",
+    height=120
 )
 
-# Buttons
-col1, col2 = st.columns(2)
-
-with col1:
-    translate_button = st.button(
-        "🌐 Translate",
-        use_container_width=True
-    )
-
-with col2:
-    clear_button = st.button(
-        "✖ Clear",
-        use_container_width=True
-    )
-
-# Clear Button
-if clear_button:
-    st.rerun()
-
-# Translation
+# Translation Button
+translate_button = st.button(
+    "🌐 Translate to Hindi",
+    use_container_width=True
+)
+# Translation Process
 if translate_button:
+
     if sentence.strip():
 
-        result = normalized_translations.get(
-            sentence.strip().casefold()
-        )
+        with st.spinner("Translating your text..."):
+
+            result = translate_text(sentence.strip())
 
         if result:
+
             st.markdown("""
             <div class="result">
-                <p>🇮🇳 Hindi Translation</p>
+                <p class="result-label">🇮🇳 Hindi Translation</p>
             """, unsafe_allow_html=True)
 
             st.markdown(
-                f'<h2 style="color:#142b59;">{result}</h2>',
+                f'<div class="hindi-text">{result}</div>',
                 unsafe_allow_html=True
             )
 
@@ -147,39 +188,43 @@ if translate_button:
             st.success("Translation completed successfully!")
 
         else:
-            st.warning(
-                "Sorry! This sentence is not available "
-                "in our current sample dataset."
-            )
-            st.info(
-                "Please select one of the available sample sentences."
+            st.error(
+                "Translation failed. Please try again later."
             )
 
     else:
-        st.info("Please enter an English sentence.")
+        st.warning("Please enter an English word or sentence.")
 
-# Dataset Information
+
+# Clear Button
+if st.button("✖ Clear", use_container_width=True):
+    st.session_state.sentence_input = ""
+    st.session_state.sample_choice = "Select a sample"
+    st.rerun()
+
+
+# About Project
 st.divider()
 
 st.subheader("📚 About This Project")
 
-c1, c2 = st.columns(2)
+col1, col2 = st.columns(2)
 
-with c1:
-    st.metric("Sample Sentences", "15")
+with col1:
+    st.metric("Source Language", "English")
 
-with c2:
+with col2:
     st.metric("Target Language", "Hindi")
 
 st.info(
-    "This demonstration currently supports "
-    "15 English-Hindi sentence pairs in the sample dataset."
+    "An English to Hindi language translation system "
+    "designed to translate words and sentences."
 )
 
 # Footer
 st.markdown("""
 <div class="footer">
-    Deep Learning | Encoder–Decoder LSTM<br>
-    English to Hindi Translation Project
+    English to Hindi Translation Project<br>
+    Language Translation System
 </div>
 """, unsafe_allow_html=True)
